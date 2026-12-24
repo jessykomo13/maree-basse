@@ -1,0 +1,14 @@
+{
+  "name": "maree-basse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Marée basse, jeu d'extraction 3D dans le navigateur",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "fichier": "python3 outils/fichier-unique.py"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "peerjs": "1.5.5"
+  }
+}

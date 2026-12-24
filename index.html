@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Marée basse</title>
+<meta name="description" content="Marée basse : jeu d'extraction 3D dans le navigateur, seul ou en équipe de 4.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./js/three.module.min.js"}}</script>
+</head><body>
+<div id="game"><canvas id="c"></canvas>
+<div id="under"></div><div id="vig"></div><div id="ink"></div>
+<div id="hud" hidden>
+  <canvas id="comp" width="600" height="72"></canvas>
+  <div id="tide"><b id="tt">0:00</b><span id="tl">avant la mer haute</span></div>
+  <div id="zone"></div><div id="toasts"></div>
+  <div id="x"><i></i><i></i><i></i><i></i><em id="hm"></em><u id="dr"></u></div><div id="dirs"></div><div id="nums"></div>
+  <div id="prompt" hidden></div>
+  <div id="vit"><div class="bar sh"><i id="bs"></i></div><div class="bar hp"><i id="bh"></i></div><div class="bar st"><i id="be"></i></div><div class="bar air" id="ba" hidden><i id="bo"></i></div></div>
+  <div id="gun"><b id="am">0</b><span id="ar">0</span><small id="gn"></small></div>
+  <div id="btns">
+    <button data-b="fire" class="big" aria-label="Tirer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg></button>
+    <button data-b="aim" aria-label="Viser"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.6"/></svg></button>
+    <button data-b="jump" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
+    <button data-b="roll" aria-label="Rouler"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-3-5.700M17 2v5h-5"/></svg></button>
+    <button data-b="crouch" aria-label="S'accroupir"><svg viewBox="0 0 24 24"><path d="M5 8l7 7 7-7M5 19h14"/></svg></button>
+    <button data-b="reload" aria-label="Recharger"><svg viewBox="0 0 24 24"><path d="M8 3h8v18H8zM8 8h8M8 13h8"/></svg></button>
+    <button data-b="swap" aria-label="Changer d'arme"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></button>
+    <button data-b="sign" aria-label="Faire signe"><svg viewBox="0 0 24 24"><path d="M7 12V6a1.500 1.500 0 0 1 3 0V4a1.500 1.500 0 0 1 3 0v2a1.500 1.500 0 0 1 3 0v3a1.500 1.500 0 0 1 3 0v5c0 5-3 7-6 7s-5-2-8-7c0-2 2-2 2-2z"/></svg></button>
+  </div>
+  <div id="quick"><button data-b="heal" id="qh"></button><button data-b="plate" id="qp"></button><button data-b="throw" id="qt"></button><button data-b="throwsel" id="qs" aria-label="Changer de projectile"><svg viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></button></div>
+  <button data-b="roue" id="broue" aria-label="Roue d'objets"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v6.300M12 15.200v6.300M2.500 12h6.300M15.200 12h6.300"/></svg></button><div id="top"><button data-b="bag" aria-label="Sac"><svg viewBox="0 0 24 24"><path d="M6 9h12v11H6zM9 9V6a3 3 0 0 1 6 0v3M6 14h12"/></svg></button><button data-b="map" aria-label="Carte"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button data-b="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+</div>
+<div id="joy"><i id="nub"></i></div></div>
+<main id="ui"></main>
+<div id="load"><h1>Marée basse</h1><p id="lm">La mer se retire…</p><div class="lb"><i id="lbar"></i></div></div>
+<script src="js/peerjs.min.js"></script>
+<script>window.PeerMB = window.Peer; /* jeu en ligne : liaison directe entre joueurs */</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
