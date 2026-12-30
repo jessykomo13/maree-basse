@@ -175,7 +175,7 @@ class Game {
   // fluidité d'abord : si l'appareil peine, on allège l'image par paliers, jamais les animations
   fluide(br) {
     if (document.hidden) return; const lent = br >= .12, x = lent && !this.pl ? .03 : br; this.pl = lent; this.fs = (this.fs || 0) + x; if (++this.fc < 40 && this.fs < 1.4) return; const m = this.fs / this.fc; this.ft = m; this.fs = 0; this.fc = 0; if (this.chauffe > 0) { this.chauffe--; return; }
-    if (this.essai && m > this.essai * .94) { this.sourd = (this.sourd || 0) + 1; } this.essai = 0; if (m > .0215 && this.niv < 5 && !(this.sourd > 1)) { this.essai = m; this.palier(this.niv + 1); }
+    if (this.essai && m > this.essai * .94) { this.sourd = (this.sourd || 0) + 1; } this.essai = 0; if (m > .0215 && this.niv < 5 && (m > .04 || !(this.sourd > 1))) { this.essai = m; this.palier(this.niv + 1); }
   }
   palier(n) { this.niv = n; this.chauffe = 1; const W = this.world; W.lod = [1, 1, .85, .7, .55, .45][n]; W.brume(); W.vt = 0; W.ombre(n > 3 ? 768 : n > 1 ? 1024 : 1536); this.resize(); }
   step(dt) {
