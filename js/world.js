@@ -14,12 +14,13 @@ function raw(x, z) {
   const d = Math.abs(z - (42 * Math.sin(x * .021 + .6) - 22)); h -= 3.6 * smooth(17, 3, d);
   const r = Math.hypot(x, z) / K1 + (fbm(x * .02, z * .02, 2) - .5) * 46; h = lerp(h, -17, smooth(156, 208, r));
   if (MAP.relief) h = MAP.relief(x, z, h);
-  for (const p of POIS) if (p.id !== 'cratere') h = bump(h, x, z, p, .85);
-  for (const e of EXITS) h = bump(h, x, z, { ...e, r: 9 }, 1); if (MAP.geante) for (const s of SPAWNS) h = Math.max(h, bump(-99, x, z, { x: s[0], z: s[1], h: -1.6, r: 6 }, 1)); if (MAP.hub[2]) h = bump(h, x, z, { x: MAP.hub[0], z: MAP.hub[1], h: MAP.hub[2], r: 9 }, 1);
+  const L = PLATS.get(Math.floor(x / 64) * 4096 + Math.floor(z / 64)); if (L) for (const [k, p, f] of L) h = k ? Math.max(h, bump(-99, x, z, p, f)) : bump(h, x, z, p, f);
   return h + (fbm(x * .3, z * .3, 2) - .5) * .28;
 }
+// zones aplanies, rangées par cases pour ne tester que les voisines
+const PLATS = new Map(); function plats() { PLATS.clear(); const L = [...POIS.filter(p => p.id !== 'cratere').map(p => [0, p, .85]), ...EXITS.map(e => [0, { ...e, r: 9 }, 1]), ...(MAP.geante ? SPAWNS.map(s => [1, { x: s[0], z: s[1], h: -1.6, r: 6 }, 1]) : []), ...(MAP.hub[2] ? [[0, { x: MAP.hub[0], z: MAP.hub[1], h: MAP.hub[2], r: 9 }, 1]] : [])]; for (const l of L) { const p = l[1], R = p.r * l[2] * 1.75 + 1; for (let i = Math.floor((p.x - R) / 64); i <= Math.floor((p.x + R) / 64); i++) for (let j = Math.floor((p.z - R) / 64); j <= Math.floor((p.z + R) / 64); j++) { const k = i * 4096 + j; let a = PLATS.get(k); if (!a) PLATS.set(k, a = []); a.push(l); } } }
 let W1 = NC + 1, HM = new Float32Array(W1 * W1);
-export function setMap(id) { MAP = MAPS[id] || MAPS.estran; MAP.id = MAPS[id] ? id : 'estran'; POIS = MAP.pois; EXITS = MAP.exits; SPAWNS = MAP.spawns; K1 = MAP.k || 1; HALF = 220 * K1; CELL = MAP.cell || 2; NC = Math.round(HALF * 2 / CELL); if (W1 !== NC + 1) { W1 = NC + 1; HM = new Float32Array(W1 * W1); } for (let j = 0; j < W1; j++) for (let i = 0; i < W1; i++) HM[j * W1 + i] = raw(i * CELL - HALF, j * CELL - HALF); }
+export function setMap(id) { MAP = MAPS[id] || MAPS.estran; MAP.id = MAPS[id] ? id : 'estran'; POIS = MAP.pois; EXITS = MAP.exits; SPAWNS = MAP.spawns; K1 = MAP.k || 1; HALF = 220 * K1; CELL = MAP.cell || 2; NC = Math.round(HALF * 2 / CELL); plats(); if (W1 !== NC + 1) { W1 = NC + 1; HM = new Float32Array(W1 * W1); } for (let j = 0; j < W1; j++) for (let i = 0; i < W1; i++) HM[j * W1 + i] = raw(i * CELL - HALF, j * CELL - HALF); }
 // climats des cartes colossales : neige au nord, jungle à l'est
 export function climat(x, z) { if (!MAP.climats) return [0, 0]; const q = (fbm(x * .004 + 11, z * .004 + 5, 2) - .5) * .55, n = smooth(-.24, -.36, z / HALF + q); return [n, smooth(.2, .32, x / HALF - q) * (1 - n)]; }
 export function height(x, z) {
@@ -70,10 +71,12 @@ export class World {
   }
   setSky(k) {
     const w = this.wx = ciel(k), s = this.su; this.wk = k; s.top.value.set(w.top); s.hor.value.set(w.hor); s.sc.value.set(w.sun); s.sd.value.fromArray(w.dir).normalize();
-    this.root.fog.color.set(w.hor); this.root.fog.density = w.fog; this.hemi.color.set(w.top).lerp(new T.Color(w.hor), .5); this.hemi.groundColor.set(w.gnd); this.hemi.intensity = w.hemi; this.sun.color.set(w.sun); this.sun.intensity = w.si;
+    this.root.fog.color.set(w.hor); this.brume(); this.hemi.color.set(w.top).lerp(new T.Color(w.hor), .5); this.hemi.groundColor.set(w.gnd); this.hemi.intensity = w.hemi; this.sun.color.set(w.sun); this.sun.intensity = w.si;
     const e = new T.Scene(), d = this.dome.clone(); e.add(d); if (this.env) this.env.dispose(); this.env = this.pm.fromScene(e, 0, 1, 1000); this.root.environment = this.env.texture; this.root.environmentIntensity = k === 'nuit' ? .6 : .42;
-    if (this.wu) { this.wu.hor.value.set(w.hor); this.wu.top.value.set(w.top); this.wu.sc.value.set(w.sun); this.wu.sd.value.copy(s.sd.value); this.wu.fd.value = w.fog; }
+    if (this.wu) { this.wu.hor.value.set(w.hor); this.wu.top.value.set(w.top); this.wu.sc.value.set(w.sun); this.wu.sd.value.copy(s.sd.value); this.brume(); }
   }
+  brume() { const d = this.wx.fog / (this.lod || 1); this.root.fog.density = d; if (this.wu) this.wu.fd.value = d; }
+  ombre(n) { const s = this.sun.shadow; if (s.mapSize.x === n) return; s.mapSize.set(n, n); if (s.map) { s.map.dispose(); s.map = null; } }
   // ---- relief
   terrain() {
     const [c1, c2, c3, c4, c5] = MAP.sol.map(q => new T.Color(q)), c = new T.Color(), feu = !!MAP.feu;
@@ -165,9 +168,18 @@ export class World {
   }
   // les cartes géantes ont certains lieux en plusieurs exemplaires (bis)
   sites() {
-    for (let b = 0; b < 4; b++) { this.PS = POIS.filter(p => (p.bis || 0) === b); if (this.PS.length) this.lieux(); }
+    for (let b = 0; b < 12; b++) { this.PS = POIS.filter(p => (p.bis || 0) === b); if (this.PS.length) this.lieux(); }
+    if (MAP.immeubles) this.immeubles(MAP.immeubles);
     // butin isolé dans les dunes
     const Q = rng(5), N = 26 * K1 * K1; for (let i = 0; i < N; i++) { const a = Q() * TAU, r = K1 > 1 ? Math.sqrt(Q()) * 150 * K1 : 30 + Q() * 120, x = Math.cos(a) * r, z = Math.sin(a) * r; if (POIS.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 4) || height(x, z) < -4) continue; this.spots.push({ x, z, y: null, kind: ['casier', 'corps', 'caisse', 'casier'][i % 4], yaw: Q() * 6, tier: 1 + (K1 > 1 && i % 5 === 0), poi: null }); }
+  }
+  // pâtés d'immeubles entre les lieux, sur une trame de rues un peu tordue
+  immeubles(n) {
+    const Q = rng(77), C = ['#a8a294', '#8f9696', '#b8a890', '#7f8a90', '#c2b8a4', '#9a7f70'], pas = 34, M_ = Math.floor(150 * K1 / pas), L = []; for (let i = -M_; i <= M_; i++) for (let j = -M_; j <= M_; j++) { const x = i * pas + Math.sin(j * .7) * 7, z = j * pas + Math.sin(i * .6) * 7; if (Math.hypot(x, z) > 148 * K1 || fbm(x * .006 + 9, z * .006 + 3, 2) < .44) continue; if (POIS.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 13) || [...EXITS, { x: MAP.hub[0], z: MAP.hub[1] }, ...SPAWNS.map(s => ({ x: s[0], z: s[1] })), ...MAP.repaire.map(s => ({ x: s[0], z: s[1] }))].some(p => Math.hypot(p.x - x, p.z - z) < 22)) continue; const h = [[-6, -6], [6, -6], [-6, 6], [6, 6]].map(d => height(x + d[0], z + d[1])); if (Math.max(...h) - Math.min(...h) > 4.5 || Math.min(...h) < -3) continue; L.push([x, z, Math.min(...h), Q()]); }
+    L.sort((a, b) => a[3] - b[3]); for (const [x, z, y] of L.slice(0, n)) {
+      const S = this.site({ id: null, x, z, h: y, r: 9 }, (Q() - .5) * .3), k = Q(), w = 9 + Q() * 7, d = 9 + Q() * 6, H = k < .3 ? 5 + Q() * 4 : k < .8 ? 10 + Q() * 12 : 24 + Q() * 18, c = C[Q() * 6 | 0], pen = Q() < .16; S.box(0, -2, 0, w, H + 2, d, c, { k: 't', j: .1 }); S.box(0, H, 0, w + .5, .7, d + .5, '#6f6a62', { k: 's' }); if (Q() < .6) S.box((Q() - .5) * w * .4, H + .7, (Q() - .5) * d * .4, 2.4, 2, 2, '#8a5a48', { k: 'm' }); for (let e = 1.7; e < H - 1.4; e += 3.1) { for (const [a, b, l, r] of [[0, d / 2 + .02, w, 0], [0, -d / 2 - .02, w, 0], [w / 2 + .02, 0, d, 1], [-w / 2 - .02, 0, d, 1]]) { const lum = Q() < .05; S.add(box(), lum ? '#ffe2a0' : '#1c2a2e', { p: [a, e + .6, b], s: r ? [.06, 1.35, l * .84] : [l * .84, 1.35, .06], k: lum ? 'g' : 'm' }); } }
+      if (H < 9.5) { S.ramp(w / 2 + 1.2, 0, d / 2 + 5, w / 2 + 1.2, H + .7, -d / 2 + 1, 1.8, '#8b5a46'); S.box(w / 2 + .9, H + .4, -d / 2, 2.4, .3, 2.2, '#8b5a46', { k: 'm' }); S.loot(-w * .25, H + .7, 0, Q() < .3 ? 'arme' : 'coffre', Q() * 6, 2); } S.loot((Q() - .5) * w, 0, d / 2 + 2.2, ['casier', 'caisse', 'corps'][Q() * 3 | 0], Q() * 6, 1); if (pen) S.add(rbox(3.6, 1.2, 1.7, .4), ['#c8412e', '#4f9a88', '#d8a13e'][Q() * 3 | 0], { p: [-w / 2 - 2.4, .5, 1], r: [.2, .6, .1], k: 'p' }); S.done();
+    }
   }
   lieux() {
     const R = this.rand, RUST = '#8e3d2c', RUST2 = '#6a3127', HULL = '#c2412d', DARK = '#33403f', PALE = '#d9d3c3', OXY = '#4f9a88';
@@ -317,8 +329,8 @@ export class World {
   chaud(p) { return MAP.feu && p.y < height(p.x, p.z) + .35 && height(p.x, p.z) > this.level - .2 ? lave(p.x, p.z) : 0; }
   // au-delà de la brume on ne dessine plus rien : indispensable sur les cartes géantes
   trier() { const b = new T.Box3(), s = new T.Sphere(); this.scene.updateMatrixWorld(true); this.vus = []; for (const o of this.scene.children) { if (o.isLight || o === this.dome || o === this.sea || o === this.fl || o.userData.loin || !(o.isMesh || o.isGroup)) continue; if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); s.copy(o.boundingSphere); } else { b.setFromObject(o); if (b.isEmpty()) continue; b.getBoundingSphere(s); } this.vus.push([o, s.center.x, s.center.z, s.radius, o.userData.petit]); } this.vt = 0; }
-  voir(p) { if (this.fl && MAP.climats) this.fl.visible = climat(p.x, p.z)[0] > .5; const L = Math.min(560, 2 / this.wx.fog); this.lim = L; for (const v of this.vus) v[0].visible = Math.hypot(v[1] - p.x, v[2] - p.z) < (v[4] ? Math.min(L, 105) : L) + v[3]; }
-  follow(p) { if (--this.vt < 0) { this.vt = 14; this.voir(p); } const d = this.su.sd.value; const s = 38 * 2 / 1536; const x = Math.round(p.x / s) * s, z = Math.round(p.z / s) * s; this.sun.target.position.set(x, p.y, z); this.sun.position.set(x + d.x * 95, p.y + d.y * 95, z + d.z * 95); this.dome.position.set(p.x, 0, p.z); }
+  voir(p) { if (this.fl && MAP.climats) this.fl.visible = climat(p.x, p.z)[0] > .5; const q = this.lod || 1, L = Math.min(560 * q, 2 / this.wx.fog * q); this.lim = L; for (const v of this.vus) v[0].visible = Math.hypot(v[1] - p.x, v[2] - p.z) < (v[4] ? Math.min(L, 105 * q) : L) + v[3]; }
+  follow(p) { if (--this.vt < 0) { this.vt = 14; this.voir(p); } const d = this.su.sd.value; const s = 38 * 2 / 1536; const x = Math.round(p.x / s) * s, z = Math.round(p.z / s) * s; this.sun.target.position.set(x, p.y, z); this.sun.position.set(x + d.x * 95, p.y + d.y * 95, z + d.z * 95); this.dome.position.set(p.x, 0, p.z); if (this.rotors) for (const r of this.rotors) if (r.visible) r.rotation.z = U.uT.value * r.userData.v; }
   setLevel(y) { this.level = U.uW.value = y; this.sea.position.y = y; }
   inKelp(p) { for (const k of this.kelp) if (Math.abs(k[0] - p.x) < 2 && Math.abs(k[1] - p.z) < 2) return true; return false; }
 }

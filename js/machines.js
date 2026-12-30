@@ -10,10 +10,10 @@ addZones('phare', { rouge: [146, 92, 184, 130, 0], blanc: [209, 316, 232, 344, 0
 addZones('cormoran', { sarcelle: [287, 292, 338, 340, 0], laiton: [106, 447, 200, 458, 0], acier: [208, 378, 345, 408, 0], rouille: [306, 418, 350, 440, 0] });
 addZones('tourteau', { rouge: [320, 68, 364, 98, 0], acier: [34, 62, 150, 122, 0], os: [260, 218, 268, 268, 1] });
 addZones('oursin', { violet: [304, 324, 342, 356, 0], acier: [190, 14, 280, 54, 0], laiton: [300, 256, 318, 268, 0] });
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), _w = new T.Color('#fff'), C = {}, once = (k, f) => C[k] || (C[k] = f());
-const inst = (k, f) => { const m = new T.Mesh(once(k, () => { const b = f(); return { g: b.geom(), a: b.at }; }).g, atlas(C[k].a)); m.castShadow = m.receiveShadow = true; return m; };
-const lueur = (p, s, c = '#8ff0dc') => { const m = new T.Mesh(sph(12), new T.MeshBasicMaterial({ color: c })); m.position.set(...p); m.scale.set(...(Array.isArray(s) ? s : [s, s, s])); return m; };
-class Mach extends Foe {
+export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), _w = new T.Color('#fff'), C = {}, once = (k, f) => C[k] || (C[k] = f());
+export const inst = (k, f) => { const m = new T.Mesh(once(k, () => { const b = f(); return { g: b.geom(), a: b.at }; }).g, atlas(C[k].a)); m.castShadow = m.receiveShadow = true; return m; };
+export const lueur = (p, s, c = '#8ff0dc') => { const m = new T.Mesh(sph(12), new T.MeshBasicMaterial({ color: c })); m.position.set(...p); m.scale.set(...(Array.isArray(s) ? s : [s, s, s])); return m; };
+export class Mach extends Foe {
   far() { return dist2(this.pos, this.g.player.pos); }
   mid() { return this.pos.clone().setY(this.pos.y + this.cy); }
   die(s) { if (!this.alive) return; this.alive = false; this.g.killed(this, s); this.g.fx.boom(this.mid(), this.bz || .8); sfx('boom', this.far() + 12); this.dt = 0; for (const e of this.eyes || []) { e.set(EYES.off); e.children[1].visible = false; } this.dying && this.dying(s); this.drop(); }
